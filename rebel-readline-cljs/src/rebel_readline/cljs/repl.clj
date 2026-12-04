@@ -1,6 +1,7 @@
 (ns rebel-readline.cljs.repl
   (:require
    [cljs.repl]
+   [clojure.string :as string]
    [clojure.tools.reader :as r]
    [clojure.tools.reader.reader-types :as rtypes]
    [rebel-readline.core :as rebel]
@@ -9,6 +10,21 @@
    [rebel-readline.jline-api :as api])
   (:import
    [org.jline.utils OSUtils]))
+
+(def help-message-system-property
+  "rebel-readline.help-message")
+
+(defn false-system-property-value? [value]
+  (#{"false" "0" "no" "off"} (string/lower-case value)))
+
+(defn help-message-enabled? [config]
+  (if-let [property (System/getProperty help-message-system-property)]
+    (not (false-system-property-value? property))
+    (not (false? (:help-message config)))))
+
+(defn print-help-message [config]
+  (when (help-message-enabled? config)
+    (println (rebel/help-message))))
 
 (defn has-remaining?
   "Takes a clojure.tools.reader.reader-types/SourceLoggingPushbackReader
@@ -72,7 +88,7 @@
                              :repl-env repl-env)))
       (when-let [prompt-fn (:prompt opts)]
         (swap! api/*state* assoc :prompt prompt-fn))
-      (println (rebel/help-message))
+      (print-help-message (merge @api/*state* opts))
       (binding [*out* (api/safe-terminal-writer (api/line-reader))]
         (cljs-repl*
          repl-env

@@ -44,6 +44,7 @@
    :indent true
    :eldoc true
    :highlight true
+   :help-message true
    :redirect-output true
    :key-map :emacs
    :color-theme

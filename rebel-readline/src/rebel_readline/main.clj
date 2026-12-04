@@ -34,6 +34,9 @@
    [nil "--no-eldoc" "Disable function doc display"
     :id :eldoc
     :update-fn (constantly false)]
+   [nil "--no-help-message" "Suppress startup help message"
+    :id :help-message
+    :update-fn (constantly false)]
    #_[nil "--indent" "Auto indent code"
     :default true]
    [nil "--no-indent" "Disable auto indent"

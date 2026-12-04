@@ -98,6 +98,7 @@
                        :dark-screen-theme
                        :neutral-screen-theme})
 (s/def ::highlight boolean?)
+(s/def ::help-message boolean?)
 (s/def ::eldoc boolean?)
 (s/def ::indent boolean?)
 (s/def ::redirect-output boolean?)
@@ -125,6 +126,7 @@
 (s/def ::arg-map (s/keys :opt-un [::key-map
                                   ::color-theme
                                   ::highlight
+                                  ::help-message
                                   ::completion
                                   ::eldoc
                                   ::indent

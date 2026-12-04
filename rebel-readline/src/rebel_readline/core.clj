@@ -76,6 +76,21 @@
   []
   "[Rebel readline] Type :repl/help for online help info")
 
+(def help-message-system-property
+  "rebel-readline.help-message")
+
+(defn false-system-property-value? [value]
+  (#{"false" "0" "no" "off"} (string/lower-case value)))
+
+(defn help-message-enabled? [config]
+  (if-let [property (System/getProperty help-message-system-property)]
+    (not (false-system-property-value? property))
+    (not (false? (:help-message config)))))
+
+(defn print-help-message [config]
+  (when (help-message-enabled? config)
+    (println (help-message))))
+
 (defn read-line-opts
   "Like read-line, but allows overriding of the LineReader prompt, buffer, and mask parameters.
    

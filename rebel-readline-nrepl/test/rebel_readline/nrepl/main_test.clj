@@ -74,6 +74,18 @@
            #"Must supply an nREPL port.*port-file"
            (main/conform-options {}))))))
 
+(deftest help-message-option-test
+  (testing "accepts startup help suppression in config"
+    (is (= {:port 1234
+            :help-message false}
+           (main/conform-options {:port 1234
+                                  :help-message false}))))
+  (testing "parses startup help suppression from CLI"
+    (is (= {:port 1234
+            :help-message false}
+           (:options (main/validate-args ["--port" "1234"
+                                          "--no-help-message"]))))))
+
 (deftest start-repl-background-print-precedence-test
   (testing "user config cannot override the nREPL background print default"
     (let [config (atom nil)]

@@ -1,3 +1,7 @@
+# Unreleased
+
+* Allow the startup help message to be suppressed with `:help-message false`, `--no-help-message`, or `-Drebel-readline.help-message=false`.
+
 # 0.1.11 nREPL port files and Clojure tool install docs
 
 * `rebel-readline-nrepl` detects `.nrepl-port` in the current directory and supports `:port-file` / `--port-file`.

@@ -182,6 +182,9 @@ clojure -T:nrebel :port 50668 :tls-key-file '"client.keys"'
 - `:host` - Optional; defaults to `localhost`.
 - `:tls-key-file` - Path to the TLS key file.
 - `:background-print` - Boolean indicating whether to allow background threads to continue printing.
+- `:help-message` - Boolean indicating whether to show the startup help
+  message. This can also be disabled with
+  `-J-Drebel-readline.help-message=false`.
 
 For  configuration details, refer back to the Rebel Readline documentation [here](../README.md#config-parameters).
 

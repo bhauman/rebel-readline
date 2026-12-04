@@ -107,7 +107,7 @@
           (binding [*out* (api/safe-terminal-writer (api/line-reader))]
             (when-let [prompt-fn (:prompt opts)]
               (swap! api/*state* assoc :prompt prompt-fn))
-            (println (core/help-message))
+            (core/print-help-message @api/*state*)
             (apply
              clj-repl
              (-> {:print syntax-highlight-prn

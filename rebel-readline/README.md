@@ -184,6 +184,9 @@ following options:
 
 :highlight       - boolean, whether to syntax highlight or not. Defaults to true
 
+:help-message    - boolean, whether to show the startup help message.
+                   Defaults to true
+
 :completion      - boolean, whether to complete on tab. Defaults to true
 
 :eldoc           - boolean, whether to display function docs as you type.
@@ -197,6 +200,9 @@ following options:
 :key-bindings    - map of key-bindings that get applied after all other key 
                    bindings have been applied
 ```
+
+You can also suppress the startup help message with the JVM system property
+`-Drebel-readline.help-message=false`.
 
 #### Key binding config
 

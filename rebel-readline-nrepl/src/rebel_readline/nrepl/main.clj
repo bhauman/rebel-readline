@@ -22,6 +22,21 @@
   (some-> @api/*state* :repl/error (reset! e))
   (clojure.main/repl-caught e))
 
+(def help-message-system-property
+  "rebel-readline.help-message")
+
+(defn false-system-property-value? [value]
+  (#{"false" "0" "no" "off"} (string/lower-case value)))
+
+(defn help-message-enabled? [config]
+  (if-let [property (System/getProperty help-message-system-property)]
+    (not (false-system-property-value? property))
+    (not (false? (:help-message config)))))
+
+(defn print-help-message [config]
+  (when (help-message-enabled? config)
+    (println (core/help-message))))
+
 (defn read-eval-print-fn [{:keys [read printer request-prompt request-exit]}]
   (fn []
     (try
@@ -98,7 +113,7 @@
                  (proxy [Terminal$SignalHandler] []
                    (handle [sig]
                      (clj-service/interrupt @state)))))
-      (println (core/help-message))
+      (print-help-message @api/*state*)
       (repl-loop))))
 
 (s/def ::sym-or-string (s/and (s/or :sym symbol?
@@ -108,6 +123,7 @@
 (s/def ::tls-keys-file string?)
 (s/def ::host ::sym-or-string)
 (s/def ::background-print boolean?)
+(s/def ::help-message boolean?)
 (s/def ::port (s/and number? #(< 0 % 0x10000)))
 (s/def ::port-file string?)
 (s/def ::arg-map (s/merge
@@ -115,6 +131,7 @@
                                    ::port-file
                                    ::host
                                    ::tls-keys-file
+                                   ::help-message
                                    ::background-print])
                   :rebel-readline.tools/arg-map))
 
@@ -193,6 +210,25 @@
 
 ;; CLI
 
+(def no-help-message-cli-option
+  [nil "--no-help-message" "Suppress startup help message"
+   :id :help-message
+   :update-fn (constantly false)])
+
+(defn cli-option-present? [cli-options long-option]
+  (some
+   (fn [cli-option]
+     (some #(and (string? %)
+                 (or (= long-option %)
+                     (string/starts-with? % (str long-option " "))))
+           cli-option))
+   cli-options))
+
+(def rebel-cli-options
+  (cond-> rebel-readline.main/cli-options
+    (not (cli-option-present? rebel-readline.main/cli-options "--no-help-message"))
+    (conj no-help-message-cli-option)))
+
 (def cli-options
   ;; An option with a required argument
   (vec
@@ -212,7 +248,7 @@
      [nil "--no-background-print" "Disable background threads from printing"
       :id :background-print
       :update-fn (constantly false)]]
-    rebel-readline.main/cli-options)))
+    rebel-cli-options)))
 
 (defn usage [options-summary]
   (->> ["rebel-readline nREPL: An enhanced client for Clojure hosted nREPL servers"

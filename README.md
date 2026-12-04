@@ -157,6 +157,7 @@ Options:
       --no-highlight                               Disable syntax highlighting
       --no-completion                              Disable code completion
       --no-eldoc                                   Disable function documentation display
+      --no-help-message                            Suppress startup help message
       --no-indent                                  Disable auto indentation
       --no-redirect-output                         Disable output redirection
   -b, --key-bindings BINDINGS                      Specify custom key bindings
@@ -217,6 +218,8 @@ You can provide various configurable options in your `deps.edn` or `~/.clojure/r
 
 :highlight       - (boolean) enable syntax highlighting (default: true)
 
+:help-message    - (boolean) show startup help message (default: true)
+
 :completion      - (boolean) enable code completion (default: true)
 
 :eldoc           - (boolean) enable function documentation display (default: true)
@@ -227,6 +230,9 @@ You can provide various configurable options in your `deps.edn` or `~/.clojure/r
 
 :key-bindings    - map of key bindings to apply after others
 ```
+
+You can also suppress the startup help message with the JVM system property
+`-Drebel-readline.help-message=false`.
 
 ### Key Binding Configuration
 
