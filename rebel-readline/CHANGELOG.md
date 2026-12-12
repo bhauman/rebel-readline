@@ -1,6 +1,7 @@
 # Unreleased
 
 * Allow the startup help message to be suppressed with `:help-message false`, `--no-help-message`, or `-Drebel-readline.help-message=false`.
+* Pressing Enter during a Ctrl-R history search now runs the match instead of splitting it onto two lines.
 
 # 0.1.11 nREPL port files and Clojure tool install docs
 

@@ -27,6 +27,7 @@
     LineReader
     LineReader$Option
     LineReaderBuilder
+    Reference
     UserInterruptException
     EndOfFileException
     EOFError
@@ -789,6 +790,25 @@
    true))
 
 ;; --------------------------------------------
+;; History search
+;; --------------------------------------------
+
+(defn- accept-line-binding? [key-str]
+  (let [bound (some->> key-str (.getBound ^KeyMap (key-map "main")))]
+    (and (instance? Reference bound)
+         (= LineReader/ACCEPT_LINE (.name ^Reference bound)))))
+
+;; JLine ends a search by leaving the cursor on the match and then handling the
+;; key that ended it. The match is usually inside a form, where Enter would
+;; insert a newline, so move to the end and let Enter run the line.
+(defn search-then-accept-widget [^Widget search-widget]
+  (create-widget
+   (let [result (.apply search-widget)]
+     (when (accept-line-binding? (.getLastBinding (line-reader)))
+       (cursor (.length *buffer*)))
+     result)))
+
+;; --------------------------------------------
 ;; Base Widget registration and binding helpers
 ;; --------------------------------------------
 
@@ -866,7 +886,10 @@
               (apply [_]
                 (when-let [hooks (not-empty (:self-insert-hooks @*state*))]
                   (widget-exec #(doseq [hook hooks] (hook))))
-                (.apply ^Widget orig)))))))
+                (.apply ^Widget orig))))
+      (doseq [search [LineReader/HISTORY_INCREMENTAL_SEARCH_BACKWARD
+                      LineReader/HISTORY_INCREMENTAL_SEARCH_FORWARD]]
+        (.put widgets search (search-then-accept-widget (.get widgets search)))))))
 
 ;; ----------------------------------------------------
 ;; ----------------------------------------------------
