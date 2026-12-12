@@ -1,0 +1,10 @@
+;; This project never puts rebel-readline on its own classpath. The REPL under
+;; test runs in a child JVM whose classpath is resolved separately, so the JLine
+;; used here (for its screen emulator) is independent of the JLine being tested.
+{:paths ["src" "test"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.0"}
+        org.clojure/tools.cli {:mvn/version "1.4.256"}
+        org.jetbrains.pty4j/pty4j {:mvn/version "0.14.0"}
+        org.jline/jline-builtins {:mvn/version "3.30.17"}
+        org.slf4j/slf4j-nop {:mvn/version "2.0.19"}}
+ :aliases {:test {:main-opts ["-m" "rebel-integration.runner"]}}}
