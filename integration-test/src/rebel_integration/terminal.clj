@@ -8,15 +8,14 @@
    [clojure.string :as string]
    [clojure.test :as test])
   (:import
-   [com.pty4j PtyProcess PtyProcessBuilder]
+   [com.pty4j PtyProcess PtyProcessBuilder WinSize]
    [java.io InputStreamReader]
    [java.nio.charset StandardCharsets]
    [java.nio.file Files]
    [java.nio.file.attribute FileAttribute]
    [org.jline.builtins ScreenTerminal]))
 
-(def rows 30)
-(def cols 100)
+(def default-size {:rows 30 :cols 100})
 (def prompt "user=>")
 
 (def ^:dynamic *classpath*
@@ -37,8 +36,9 @@
      :fg (when (bit-test attr 28)
            (format "%03x" (bit-and (bit-shift-right attr 12) 0xfff)))}))
 
-(defn- cells [{:keys [^ScreenTerminal screen]}]
-  (let [buffer (long-array (* rows cols))]
+(defn- cells [{:keys [^ScreenTerminal screen size]}]
+  (let [{:keys [rows cols]} @size
+        buffer (long-array (* rows cols))]
     (.dump screen buffer 0 0 rows cols (int-array 2))
     (mapv #(mapv cell->clj %) (partition cols buffer))))
 
@@ -107,12 +107,21 @@
       (assoc "TERM" "xterm-256color"
              "CLJ_CONFIG" (str dir))))
 
-(defn start-repl! []
-  (let [dir (temp-dir)
+(defn start-repl!
+  "Starts a REPL. Options:
+
+  :args    command line arguments for rebel-readline.main
+  :config  merged into the contents of rebel_readline.edn
+  :size    `{:rows n :cols n}`
+  :dir     home and working directory, which holds the config and history"
+  [{:keys [args config size dir]}]
+  (let [dir (or dir (temp-dir))
+        {:keys [rows cols] :as size} (merge default-size size)
         _ (spit (io/file dir "rebel_readline.edn")
-                (pr-str {:color-theme :dark-screen-theme}))
-        command ["java" (str "-Duser.home=" dir) "-cp" *classpath*
-                 "clojure.main" "-m" "rebel-readline.main"]
+                (pr-str (merge {:color-theme :dark-screen-theme} config)))
+        command (into ["java" (str "-Duser.home=" dir) "-cp" *classpath*
+                       "clojure.main" "-m" "rebel-readline.main"]
+                      args)
         process (-> (PtyProcessBuilder. (into-array String command))
                     (.setDirectory (str dir))
                     (.setEnvironment (environment dir))
@@ -121,6 +130,7 @@
                     (.start))
         repl {:process process
               :dir dir
+              :size (atom size)
               :raw (atom "")
               :screen (ScreenTerminal. cols rows)}]
     (doto (Thread. #(pump! repl) "screen-pump")
@@ -128,10 +138,23 @@
       (.start))
     repl))
 
-(defn stop-repl! [{:keys [^PtyProcess process dir]}]
+(defn stop-repl! [{:keys [^PtyProcess process]}]
   (.destroyForcibly process)
-  (.waitFor process)
-  (run! io/delete-file (reverse (file-seq dir))))
+  (.waitFor process))
+
+(defn call-with-temp-dir [f]
+  (let [dir (temp-dir)]
+    (try
+      (f dir)
+      (finally
+        (run! io/delete-file (reverse (file-seq dir)))))))
+
+(defn resize!
+  "Changes the size of the terminal, as dragging a window's corner would."
+  [{:keys [^PtyProcess process ^ScreenTerminal screen size]} {:keys [rows cols] :as new-size}]
+  (.setSize screen cols rows)
+  (reset! size new-size)
+  (.setWinSize process (WinSize. cols rows)))
 
 ;; ----------------------------------------
 ;; Test vocabulary
@@ -144,7 +167,16 @@
    :ctrl-c "\u0003"
    :ctrl-d "\u0004"
    :ctrl-e "\u0005"
-   :ctrl-x "\u0018"})
+   :ctrl-k "\u000b"
+   :ctrl-r "\u0012"
+   :ctrl-s "\u0013"
+   :ctrl-x "\u0018"
+   :ctrl-y "\u0019"
+   :undo "\u001f"
+   :backspace "\u007f"
+   :escape "\u001b"
+   :alt-b "\u001bb"
+   :alt-d "\u001bd"})
 
 ;; The bytes an arrow key sends depend on a mode the application sets, so the
 ;; emulator has to translate them. "~A" is its notation for the up key.
@@ -214,17 +246,54 @@
                            :actual 'timeout-or-exit})
           (throw (ex-info "abandoned" {:type ::abandoned})))))))
 
-(defn run-with-repl [f]
-  (let [repl (start-repl!)]
-    (try
-      (wait-for repl "the first prompt" at-prompt? 60000)
-      (f repl)
-      (catch clojure.lang.ExceptionInfo e
-        (when-not (= ::abandoned (:type (ex-data e)))
-          (throw e)))
-      (finally (stop-repl! repl)))))
+(defn run-with-repl [options f]
+  (if-not (:dir options)
+    (call-with-temp-dir #(run-with-repl (assoc options :dir %) f))
+    (let [repl (start-repl! options)]
+      (try
+        (wait-for repl "the first prompt" at-prompt? 60000)
+        (f repl)
+        (catch clojure.lang.ExceptionInfo e
+          (when-not (= ::abandoned (:type (ex-data e)))
+            (throw e)))
+        (finally (stop-repl! repl))))))
 
 (defmacro with-repl
-  "Runs `body` with `repl` bound to a new REPL that is waiting at its prompt."
-  [[repl] & body]
-  `(run-with-repl (fn [~repl] ~@body)))
+  "Runs `body` with `repl` bound to a new REPL that is waiting at its prompt.
+  See `start-repl!` for `options`."
+  [[repl options] & body]
+  `(run-with-repl ~options (fn [~repl] ~@body)))
+
+;; ----------------------------------------
+;; Common steps
+;; ----------------------------------------
+
+(defn eval!
+  "Enters `form`, then waits for `result` on a line of its own and a prompt.
+  Output left by an earlier evaluation of the same form does not count."
+  [repl form result]
+  (let [entered (str prompt " " form)
+        times-entered #(count (filter #{entered} (screen-lines %)))
+        before (times-entered repl)]
+    (enter! repl form)
+    (wait-for repl (str form " to give " result)
+              #(and (< before (times-entered %))
+                    (some #{result}
+                          (take-while (complement #{entered}) (rseq (screen-lines %))))
+                    (at-prompt? %)))))
+
+(defn cancel-line!
+  "Abandons the current line. Keys sent before the new prompt appears can still
+  land on the old line, so this waits for it."
+  [repl]
+  (press! repl :ctrl-c)
+  (wait-for repl "a new prompt after Ctrl-C" at-prompt?))
+
+(defn editing?
+  "True when `text` is what follows the latest prompt on the screen, ignoring
+  anything displayed below it."
+  [repl text]
+  (let [line (->> (screen-lines repl)
+                  (filter #(string/starts-with? % prompt))
+                  last)]
+    (= (str prompt " " text) line)))
