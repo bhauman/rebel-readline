@@ -18,8 +18,10 @@
 (def default-size {:rows 30 :cols 100})
 (def prompt "user=>")
 
-(def ^:dynamic *classpath*
-  "Classpath of the rebel-readline version under test."
+(def ^:dynamic *client*
+  "The program under test, as a map of its `:classpath`, its `:main` namespace
+  and any `:args` it always needs. An nREPL client also has the `:port` of the
+  shared server."
   nil)
 
 ;; ----------------------------------------
@@ -95,22 +97,22 @@
       ;; reading from a closed pseudo-terminal throws on some platforms
       (catch java.io.IOException _ nil))))
 
-(defn- temp-dir []
+(defn temp-dir []
   (.toFile (Files/createTempDirectory "rebel-integration" (make-array FileAttribute 0))))
 
-(defn- environment
+(defn environment
   "The parent environment without the variables that change how rebel-readline
   looks, and with CLJ_CONFIG pointing at `dir`."
   [dir]
   (-> (into {} (System/getenv))
-      (dissoc "XDG_CONFIG_HOME" "COLORFGBG" "JAVA_TOOL_OPTIONS")
+      (dissoc "XDG_CONFIG_HOME" "NREPL_CONFIG_DIR" "COLORFGBG" "JAVA_TOOL_OPTIONS")
       (assoc "TERM" "xterm-256color"
              "CLJ_CONFIG" (str dir))))
 
 (defn start-repl!
   "Starts a REPL. Options:
 
-  :args    command line arguments for rebel-readline.main
+  :args    extra command line arguments
   :config  merged into the contents of rebel_readline.edn
   :size    `{:rows n :cols n}`
   :dir     home and working directory, which holds the config and history"
@@ -119,9 +121,10 @@
         {:keys [rows cols] :as size} (merge default-size size)
         _ (spit (io/file dir "rebel_readline.edn")
                 (pr-str (merge {:color-theme :dark-screen-theme} config)))
-        command (into ["java" (str "-Duser.home=" dir) "-cp" *classpath*
-                       "clojure.main" "-m" "rebel-readline.main"]
-                      args)
+        command (concat ["java" (str "-Duser.home=" dir) "-cp" (:classpath *client*)
+                         "clojure.main" "-m" (:main *client*)]
+                        (:args *client*)
+                        args)
         process (-> (PtyProcessBuilder. (into-array String command))
                     (.setDirectory (str dir))
                     (.setEnvironment (environment dir))
@@ -142,12 +145,14 @@
   (.destroyForcibly process)
   (.waitFor process))
 
+(defn delete-dir! [dir]
+  (run! io/delete-file (reverse (file-seq dir))))
+
 (defn call-with-temp-dir [f]
   (let [dir (temp-dir)]
     (try
       (f dir)
-      (finally
-        (run! io/delete-file (reverse (file-seq dir)))))))
+      (finally (delete-dir! dir)))))
 
 (defn resize!
   "Changes the size of the terminal, as dragging a window's corner would."
@@ -281,6 +286,17 @@
                     (some #{result}
                           (take-while (complement #{entered}) (rseq (screen-lines %))))
                     (at-prompt? %)))))
+
+(defn answer-read-line!
+  "Answers a `read-line` in the running evaluation with one or more x's.
+
+  The nREPL client turns echo off, and ignores Enter, until the server asks for
+  input. Nothing on the screen shows when that happens, so this types until the
+  terminal echoes."
+  [repl]
+  (wait-for repl "typed input to be echoed"
+            #(do (type! % "x") (shows? % #"(?m)^x+$")))
+  (press! repl :enter))
 
 (defn cancel-line!
   "Abandons the current line. Keys sent before the new prompt appears can still
