@@ -13,6 +13,8 @@ time updating or testing it unless a task explicitly asks for paredit work.
 * `rebel-readline` is the core terminal line reader and Clojure REPL project.
 * `rebel-readline-cljs` adds the local ClojureScript REPL integration.
 * `rebel-readline-nrepl` is the nREPL client integration.
+* `integration-test` drives a real REPL in a pseudo-terminal. See its README; run
+  it against the previous release and the checkout before releasing.
 * The sibling projects depend on the core `com.bhauman/rebel-readline`
   artifact for normal releases, but their `:dev` aliases override that
   dependency to the local `../rebel-readline` checkout.
