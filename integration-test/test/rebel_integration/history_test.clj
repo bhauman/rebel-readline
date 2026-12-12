@@ -41,6 +41,19 @@
     (wait-for r "the match to run again"
               #(= ["user=> (str :needle)" "\":needle\"" "user=>"] (take-last 3 (screen-lines %))))))
 
+(deftest enter-runs-a-search-match
+  (doseq [key-map [:emacs :viins]]
+    (with-repl [r {:config {:key-map key-map}}]
+      (eval! r "(str :needle)" "\":needle\"")
+      (eval! r "(+ 40 2)" "42")
+      (press! r :ctrl-r)
+      (type! r "need")
+      (wait-for r "the match" #(shows? % "user=> (str :needle)\nbck-i-search: need"))
+      (press! r :enter)
+      (wait-for r (str "the match to run with " key-map " keys")
+                #(= ["user=> (str :needle)" "\":needle\"" "user=>"]
+                    (take-last 3 (screen-lines %)))))))
+
 (deftest history-survives-a-restart
   (call-with-temp-dir
    (fn [dir]
