@@ -201,17 +201,31 @@
                            arglists "\n  " doc)}
           url (assoc :url url))))))
 
+(defn- failed-eval
+  "Returns the `-eval` result for an evaluation that ended with the message
+  `msg` instead of a value. The server sends the text of the error as `:err`."
+  [{:keys [err] :as res} {:keys [ex]}]
+  (-> res
+      (dissoc :err)
+      (assoc :exception {:cause (if (string/blank? err)
+                                  (or ex "Evaluation failed")
+                                  (string/trim err))})))
+
 (defmethod clj-reader/-eval ::service [self form]
   (let [res (atom {})
-        prom (promise)]
+        prom (promise)
+        fail #(deliver prom (failed-eval @res %))]
     (send-msg!
      self
      (new-tool-message self {:op "eval" :code (pr-str form)})
      (->> identity
           (out-err #(swap! res update :out str %)
                    #(swap! res update :err str %))
-          (value (fn [x] (deliver prom (assoc @res :printed-result x))))))
-    (deref prom 5000 :timed-out)))
+          (value (fn [x] (deliver prom (assoc @res :printed-result x))))
+          ;; these do nothing when a value has already been delivered
+          (error fail)
+          (done fail)))
+    (deref prom 5000 {:exception {:cause "Eval timed out!"}})))
 
 (defmethod clj-reader/-read-string ::service [self form-str]
   (service-local/default-read-string form-str))
@@ -253,16 +267,20 @@
       (.setDaemon true)
       (.start))))
 
-(defn register-background-printing [state]
-  (let [{:keys [::state background-print] :as service} @state]
-    (when background-print
-      (add-callback!
-       service
-       :background-printing
-       (->> identity
-            (out-err #(do (print %) (flush))
-                     #(do (print %) (flush)))
-            (select-key :session (:session @state)))))))
+(defn register-background-printing
+  "Prints all output of the eval session for as long as `:background-print` is
+  on in `service-atom`, which `:repl/toggle-background-print` can change."
+  [service-atom]
+  (let [service @service-atom
+        print-out #(when (:background-print @service-atom)
+                     (print %)
+                     (flush))]
+    (add-callback!
+     service
+     :background-printing
+     (->> identity
+          (out-err print-out print-out)
+          (select-key :session (eval-session service))))))
 
 (defn create
   ([] (create nil))

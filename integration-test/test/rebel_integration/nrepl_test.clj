@@ -77,6 +77,18 @@
     (eval! r "(deref late)" ":finished")
     (is (not (shows-line? r "background")))))
 
+(deftest toggling-background-print
+  (with-repl [r]
+    (eval! r ":repl/toggle-background-print" "Background printing off!")
+    (enter! r "(do (println \"foreground\") (def late (future (Thread/sleep 300) (println \"background\") :finished)))")
+    (wait-for r "foreground output" #(and (shows-line? % "foreground") (at-prompt? %)))
+    (is (= 1 (count (filter #{"foreground"} (screen-lines r)))) "output is printed once")
+    (eval! r "(deref late)" ":finished")
+    (is (not (shows-line? r "background")))
+    (eval! r ":repl/toggle-background-print" "Background printing on!")
+    (enter! r "(do (future (Thread/sleep 300) (println \"back again\")) :launched)")
+    (wait-for r "background output" #(shows-line? % "back again"))))
+
 (deftest interrupting-a-busy-loop
   (with-repl [r]
     (enter! r "(do (println \"started\") (loop [] (recur)))")

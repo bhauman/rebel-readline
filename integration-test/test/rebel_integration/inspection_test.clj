@@ -92,9 +92,8 @@
     (press! r :ctrl-x :ctrl-e)
     (wait-for r "output and result" #(and (shows-line? % "hey") (shows-line? % "#_=> 5")))))
 
-;; the nREPL client has a bug here: it shows nil, after a delay of 5 seconds
-(deftest ^{:only-client :clojure} inline-eval-shows-errors
+(deftest inline-eval-shows-errors
   (with-repl [r]
     (type! r "(/ 1 0)")
     (press! r :ctrl-x :ctrl-e)
-    (wait-for r "the error" #(shows-line? % "=>!! Divide by zero"))))
+    (wait-for r "the error" #(and (shows? % "=>!! ") (shows? % "Divide by zero")) 3000)))
