@@ -87,7 +87,7 @@
     (enter! r "(do (println \"started\") (Thread/sleep 60000))")
     (wait-for r "evaluation to start" #(shows-line? % "started"))
     (press! r :ctrl-c)
-    (wait-for r "an error and a new prompt" #(and (shows? % "ThreadDeath") (at-prompt? %)))
+    (wait-for r "an error and a new prompt" #(and (shows? % #"ThreadDeath|InterruptedException") (at-prompt? %)))
     (enter! r "(+ 40 2)")
     (wait-for r "a working REPL" #(and (shows-line? % "42") (at-prompt? %)))))
 

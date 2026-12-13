@@ -7,6 +7,13 @@
 - Allow the startup help message to be suppressed with `:help-message false`,
   `--no-help-message`, or `-Drebel-readline.help-message=false`.
 
+### Fixed
+
+- Inline eval (`Ctrl-X Ctrl-E`) shows the error when an evaluation fails, rather
+  than `nil` after a delay.
+- `:repl/toggle-background-print` turns background printing off, and no longer
+  makes other output print twice.
+
 ## [0.1.11] - 2026-06-20
 
 ### Added

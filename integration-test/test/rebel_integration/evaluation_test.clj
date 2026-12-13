@@ -2,7 +2,7 @@
   (:require
    [clojure.test :refer [deftest is]]
    [rebel-integration.terminal
-    :refer [at-prompt? enter! eval! screen-lines shows? shows-line? style-of wait-for
+    :refer [answer-read-line! at-prompt? enter! eval! screen-lines shows? shows-line? style-of wait-for
             with-repl]]))
 
 (deftest results-are-highlighted
@@ -29,10 +29,10 @@
 
 (deftest reading-from-standard-input
   (with-repl [r]
-    (enter! r "(read-line)")
-    (wait-for r "evaluation to start" #(not (at-prompt? %)))
-    (enter! r "hello there")
-    (wait-for r "the line as a string" #(and (shows-line? % "\"hello there\"") (at-prompt? %)))))
+    (enter! r "(do (println \"ready\") (read-line))")
+    (wait-for r "evaluation to start" #(shows-line? % "ready"))
+    (answer-read-line! r)
+    (wait-for r "the line as a string" #(and (shows? % #"(?m)^\"x+\"$") (at-prompt? %)))))
 
 (deftest changing-namespace-changes-the-prompt
   (with-repl [r]

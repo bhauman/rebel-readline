@@ -5,6 +5,7 @@
    [clojure.string :as string]
    [clojure.test :as test]
    [clojure.tools.cli :as cli]
+   [rebel-integration.server :as server]
    [rebel-integration.target :as target]
    [rebel-integration.terminal :as terminal])
   (:import
@@ -19,12 +20,16 @@
     rebel-integration.history-test
     rebel-integration.command-test
     rebel-integration.config-test
-    rebel-integration.evaluation-test])
+    rebel-integration.evaluation-test
+    rebel-integration.nrepl-test])
 
 (def cli-options
   [["-t" "--target TARGET" "Released version such as 0.1.11, or local for ../rebel-readline"
     :default "local"]
    ["-j" "--jline VERSION" "Override the JLine version of the target"]
+   ["-c" "--client CLIENT" "clojure, nrepl or all"
+    :default "all"
+    :validate [#{"clojure" "nrepl" "all"} "Must be clojure, nrepl or all"]]
    ["-o" "--only TEXT" "Run the tests whose namespace/name contains TEXT, such as smoke or eldoc"
     :default ""]
    ["-n" "--jobs N" "Number of REPLs to run at once"
@@ -37,10 +42,19 @@
   (let [{:keys [ns name]} (meta v)]
     (str (string/replace (str ns) "rebel-integration." "") "/" name)))
 
-(defn- find-tests [text]
+(defn- runs-on?
+  "True unless the test or its namespace has `:only-client` metadata that names
+  another client."
+  [client v]
+  (let [only (or (:only-client (meta v))
+                 (:only-client (meta (:ns (meta v)))))]
+    (or (nil? only) (= client only))))
+
+(defn- find-tests [client text]
   (->> test-namespaces
        (mapcat (comp vals ns-interns))
        (filter (comp :test meta))
+       (filter (partial runs-on? client))
        (filter #(string/includes? (test-name %) text))
        (sort-by test-name)))
 
@@ -71,23 +85,39 @@
            (apply merge-with +))
       (finally (.shutdown pool)))))
 
+(defn- run-client
+  "Runs the matching tests against one client and returns the total counters."
+  [client {:keys [target only jobs] :as options}]
+  (let [tests (find-tests client only)
+        classpath (target/classpath (assoc options :client client))
+        run #(binding [terminal/*client* (assoc % :kind client :classpath classpath)]
+               (run-tests tests jobs))]
+    (println (format "\n%s client, rebel-readline %s with JLine %s"
+                     (name client) target (target/jline-version classpath)))
+    (cond
+      (empty? tests) {}
+      (= :clojure client) (run {:main "rebel-readline.main"})
+      :else (server/with-server [server]
+              (run {:main "rebel-readline.nrepl.main"
+                    :port (:port server)
+                    :args ["--port" (str (:port server))]})))))
+
 (defn -main [& args]
-  (let [{:keys [options errors summary]} (cli/parse-opts args cli-options)]
+  (let [{:keys [options errors summary]} (cli/parse-opts args cli-options)
+        {:keys [client]} options]
     (cond
       errors (do (run! println errors) (System/exit 2))
       (:help options) (println summary)
       :else
-      (let [classpath (target/classpath options)
-            _ (apply require test-namespaces)
-            tests (find-tests (:only options))]
-        (when (empty? tests)
-          (println "No test matches" (:only options))
-          (System/exit 2))
-        (println "rebel-readline" (:target options)
-                 "with JLine" (target/jline-version classpath))
-        (let [{:keys [pass fail error]} (binding [terminal/*classpath* classpath]
-                                          (run-tests tests (:jobs options)))]
+      (do
+        (apply require test-namespaces)
+        (let [clients (if (= "all" client) [:clojure :nrepl] [(keyword client)])
+              {:keys [test pass fail error]} (apply merge-with +
+                                                    (map #(run-client % options) clients))]
+          (when-not test
+            (println "No test matches" (:only options))
+            (System/exit 2))
           (println (format "\n%d tests, %d assertions passed, %d failed, %d errors"
-                           (count tests) pass fail error))
+                           test pass fail error))
           (shutdown-agents)
           (System/exit (if (zero? (+ fail error)) 0 1)))))))

@@ -19,7 +19,8 @@
   (with-repl [r]
     (completes r "(require 'clojure.java.sh" "(require 'clojure.java.shell")))
 
-(deftest local-binding
+;; the nREPL client sends the server only the prefix, not the surrounding form
+(deftest ^{:only-client :clojure} local-binding
   (with-repl [r]
     (completes r "(let [my-long-local 1] my-lo" "(let [my-long-local 1] my-long-local")))
 
