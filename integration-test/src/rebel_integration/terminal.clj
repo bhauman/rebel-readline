@@ -16,13 +16,30 @@
    [org.jline.builtins ScreenTerminal]))
 
 (def default-size {:rows 30 :cols 100})
-(def prompt "user=>")
 
 (def ^:dynamic *client*
-  "The program under test, as a map of its `:classpath`, its `:main` namespace
-  and any `:args` it always needs. An nREPL client also has the `:port` of the
-  shared server."
+  "The program under test, as a map:
+
+  :java       the java command, \"java\" by default
+  :jvm-opts   options for it
+  :classpath
+  :entry      function that returns the arguments for clojure.main
+  :args       command line arguments the program always needs
+  :user-ns    the namespace its prompt starts in
+  :core-ns    the namespace of its core library
+  :port       of the shared server, for the nREPL client"
   nil)
+
+(defn prompt []
+  (str (:user-ns *client*) "=>"))
+
+(defn user-var
+  "Returns the full name of a var defined at the prompt."
+  [var-name]
+  (str (:user-ns *client*) "/" var-name))
+
+(defn core-var [var-name]
+  (str (:core-ns *client*) "/" var-name))
 
 ;; ----------------------------------------
 ;; Reading the screen
@@ -121,8 +138,11 @@
         {:keys [rows cols] :as size} (merge default-size size)
         _ (spit (io/file dir "rebel_readline.edn")
                 (pr-str (merge {:color-theme :dark-screen-theme} config)))
-        command (concat ["java" (str "-Duser.home=" dir) "-cp" (:classpath *client*)
-                         "clojure.main" "-m" (:main *client*)]
+        {:keys [java jvm-opts classpath entry]} *client*
+        command (concat [(or java "java") (str "-Duser.home=" dir)]
+                        jvm-opts
+                        ["-cp" classpath "clojure.main"]
+                        (entry)
                         (:args *client*)
                         args)
         process (-> (PtyProcessBuilder. (into-array String command))
@@ -204,7 +224,7 @@
 (defn at-prompt?
   "True when the last line is an empty prompt."
   [repl]
-  (= prompt (peek (screen-lines repl))))
+  (= (prompt) (peek (screen-lines repl))))
 
 (defn shows?
   "True when `x`, a string or regex, is somewhere on the screen."
@@ -277,7 +297,7 @@
   "Enters `form`, then waits for `result` on a line of its own and a prompt.
   Output left by an earlier evaluation of the same form does not count."
   [repl form result]
-  (let [entered (str prompt " " form)
+  (let [entered (str (prompt) " " form)
         times-entered #(count (filter #{entered} (screen-lines %)))
         before (times-entered repl)]
     (enter! repl form)
@@ -310,6 +330,14 @@
   anything displayed below it."
   [repl text]
   (let [line (->> (screen-lines repl)
-                  (filter #(string/starts-with? % prompt))
+                  (filter #(string/starts-with? % (prompt)))
                   last)]
-    (= (str prompt " " text) line)))
+    (= (str (prompt) " " text) line)))
+
+(defn shows-form?
+  "True when a form that was entered as `lines` is on the screen, with the
+  prompt before the first line and the continuation prompt before the others."
+  [repl & lines]
+  (let [continuation (format (str "%" (count (prompt)) "s ") "#_=>")]
+    (shows? repl (string/join (str "\n" continuation)
+                              (cons (str (prompt) " " (first lines)) (rest lines))))))

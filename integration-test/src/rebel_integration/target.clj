@@ -11,17 +11,21 @@
     org.jline/jline-terminal-jni
     org.jline/jline-terminal-ffm])
 
+(def ^:private client-projects
+  {:clojure ["rebel-readline"]
+   :nrepl ["rebel-readline" "rebel-readline-nrepl"]
+   :cljs ["rebel-readline" "rebel-readline-cljs"]})
+
 (defn target-deps
   "Returns the deps.edn map for a target.
 
-  `:client` is :clojure or :nrepl. `:target` is \"local\" for the sibling checkout, or a released version such
+  `:client` is :clojure, :nrepl or :cljs. `:target` is \"local\" for the sibling checkout, or a released version such
   as \"0.1.11\". `:jline` optionally overrides the JLine version."
   [{:keys [client target jline]}]
   {:deps
    (into {'org.clojure/clojure {:mvn/version "1.12.0"}}
          cat
-         [(for [project (cond-> ["rebel-readline"]
-                          (= :nrepl client) (conj "rebel-readline-nrepl"))]
+         [(for [project (client-projects client)]
             [(symbol "com.bhauman" project)
              (if (= "local" target)
                {:local/root (.getCanonicalPath (io/file ".." project))}

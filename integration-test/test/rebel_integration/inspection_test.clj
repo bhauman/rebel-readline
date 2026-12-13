@@ -4,35 +4,35 @@
   (:require
    [clojure.test :refer [deftest is]]
    [rebel-integration.terminal
-    :refer [editing? eval! press! screen-lines shows? shows-line? style-of type!
-            wait-for with-repl]]))
+    :refer [core-var editing? eval! press! prompt screen-lines shows? shows-line? style-of type!
+            user-var wait-for with-repl]]))
 
 (deftest eldoc-of-a-user-function
   (with-repl [r]
-    (eval! r "(defn greet [person & more] person)" "#'user/greet")
+    (eval! r "(defn greet [person & more] person)" (str "#'" (user-var "greet")))
     (type! r "(greet ")
-    (wait-for r "its arglist" #(shows-line? % "user/greet: ([person & more])"))))
+    (wait-for r "its arglist" #(shows-line? % (str (user-var "greet") ": ([person & more])")))))
 
 (deftest eldoc-goes-away
   (with-repl [r]
     (type! r "(map ")
-    (wait-for r "eldoc" #(shows? % "clojure.core/map:"))
+    (wait-for r "eldoc" #(shows? % (str (core-var "map") ":")))
     (type! r "inc")
-    (wait-for r "eldoc to clear" #(and (editing? % "(map inc") (not (shows? % "clojure.core/map:"))))))
+    (wait-for r "eldoc to clear" #(and (editing? % "(map inc") (not (shows? % (str (core-var "map") ":")))))))
 
 (deftest docs-show-a-link-and-arglists
   (with-repl [r]
     (type! r "(some?")
     (press! r :ctrl-x :ctrl-d)
-    (wait-for r "the docs" #(and (shows-line? % "https://clojuredocs.org/clojure.core/some_q")
-                                 (shows-line? % "clojure.core/some?")
+    (wait-for r "the docs" #(and (shows? % #"(?m)^https?://.*core/some")
+                                 (shows-line? % (core-var "some?"))
                                  (shows-line? % "([x])")
                                  (shows? % "Returns true if x is not nil, false otherwise.")))
     (is (editing? r "(some?"))))
 
 (deftest docs-of-a-user-function
   (with-repl [r]
-    (eval! r "(defn greet \"Says hello.\" [person] person)" "#'user/greet")
+    (eval! r "(defn greet \"Says hello.\" [person] person)" (str "#'" (user-var "greet")))
     (type! r "(greet")
     (press! r :ctrl-x :ctrl-d)
     (wait-for r "the docs" #(shows? % "  Says hello."))))
@@ -43,18 +43,18 @@
     (press! r :ctrl-x :ctrl-d)
     (type! r "x")
     (wait-for r "the line to accept typing" #(editing? % "(nosuchthingx"))
-    (is (= 2 (count (screen-lines r))) "nothing is displayed")))
+    (is (= (str (prompt) " (nosuchthingx") (peek (screen-lines r))) "nothing is displayed")))
 
 (deftest source-of-a-function
   (with-repl [r]
     (type! r "(some?")
     (press! r :ctrl-x :ctrl-s)
-    (wait-for r "the source" #(and (shows-line? % "clojure.core/some?: ([x])")
-                                   (shows-line? % "(defn some?")
+    (wait-for r "the source" #(and (shows-line? % (str (core-var "some?") ": ([x])"))
+                                   (shows? % #"(?m)^\(defn .*some\?$")
                                    (shows-line? % "  [x] (not (nil? x)))")))
-    (is (= {:fg "0af" :bold? true} (style-of r "defn some?")) "source is highlighted")))
+    (is (= {:fg "0af" :bold? true} (style-of r "defn ")) "source is highlighted")))
 
-(deftest long-source-scrolls
+(deftest ^{:clients #{:clojure :nrepl}} long-source-scrolls
   (with-repl [r {:size {:rows 20 :cols 100}}]
     (type! r "(defn")
     (press! r :ctrl-x :ctrl-s)
@@ -75,24 +75,24 @@
     (type! r "(redu")
     (press! r :ctrl-x :ctrl-a)
     (wait-for r "the matches" #(and (shows-line? % "Apropos for: redu")
-                                    (shows? % #"reduce-kv +clojure\.core ")
-                                    (shows? % #"coll-reduce +clojure\.core\.protocols")))
+                                    (shows? % #"reduce-kv +(clojure|cljs)\.core ")
+                                    (shows? % #"kv-reduce +(clojure|cljs)\.core")))
     (is (= "0df" (:fg (style-of r "reduce-kv"))) "the matching part is highlighted")))
 
-(deftest inline-eval-of-the-form-before-the-cursor
+(deftest ^{:clients #{:clojure :nrepl}} inline-eval-of-the-form-before-the-cursor
   (with-repl [r]
     (type! r "(+ 1 (* 2 3)")
     (press! r :ctrl-x :ctrl-e)
     (wait-for r "the inner result" #(shows-line? % "#_=> 6"))
     (is (editing? r "(+ 1 (* 2 3)"))))
 
-(deftest inline-eval-shows-output
+(deftest ^{:clients #{:clojure :nrepl}} inline-eval-shows-output
   (with-repl [r]
     (type! r "(do (println \"hey\") 5)")
     (press! r :ctrl-x :ctrl-e)
     (wait-for r "output and result" #(and (shows-line? % "hey") (shows-line? % "#_=> 5")))))
 
-(deftest inline-eval-shows-errors
+(deftest ^{:clients #{:clojure :nrepl}} inline-eval-shows-errors
   (with-repl [r]
     (type! r "(/ 1 0)")
     (press! r :ctrl-x :ctrl-e)

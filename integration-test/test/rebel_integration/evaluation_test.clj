@@ -2,7 +2,7 @@
   (:require
    [clojure.test :refer [deftest is]]
    [rebel-integration.terminal
-    :refer [answer-read-line! at-prompt? enter! eval! screen-lines shows? shows-line? style-of wait-for
+    :refer [answer-read-line! at-prompt? prompt enter! eval! screen-lines shows? shows-line? style-of wait-for
             with-repl]]))
 
 (deftest results-are-highlighted
@@ -14,9 +14,9 @@
 (deftest several-forms-on-one-line
   (with-repl [r]
     (enter! r "1 2 3")
-    (wait-for r "each result" #(= ["1" "2" "3" "user=>"] (take-last 4 (screen-lines %))))))
+    (wait-for r "each result" #(= ["1" "2" "3" (prompt)] (take-last 4 (screen-lines %))))))
 
-(deftest errors-and-star-e
+(deftest ^{:clients #{:clojure :nrepl}} errors-and-star-e
   (with-repl [r]
     (enter! r "(/ 1 0)")
     (wait-for r "the error" #(and (shows? % "Divide by zero") (at-prompt? %)))
@@ -27,7 +27,7 @@
     (eval! r "(+ 40 2)" "42")
     (eval! r "(inc *1)" "43")))
 
-(deftest reading-from-standard-input
+(deftest ^{:clients #{:clojure :nrepl}} reading-from-standard-input
   (with-repl [r]
     (enter! r "(do (println \"ready\") (read-line))")
     (wait-for r "evaluation to start" #(shows-line? % "ready"))

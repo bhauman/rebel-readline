@@ -1,4 +1,5 @@
-(ns rebel-integration.editing-test
+;; line editing is the same code in every client, and cljs is slow to start
+(ns ^{:clients #{:clojure :nrepl}} rebel-integration.editing-test
   (:require
    [clojure.test :refer [deftest]]
    [rebel-integration.terminal
