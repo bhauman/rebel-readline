@@ -1,4 +1,4 @@
-(ns ^{:only-client :nrepl} rebel-integration.nrepl-test
+(ns ^{:clients #{:nrepl}} rebel-integration.nrepl-test
   "What only the nREPL client does. The other namespaces run against it too."
   (:require
    [clojure.java.io :as io]

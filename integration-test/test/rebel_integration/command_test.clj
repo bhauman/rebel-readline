@@ -3,7 +3,7 @@
   (:require
    [clojure.test :refer [deftest is]]
    [rebel-integration.terminal
-    :refer [at-prompt? cancel-line! editing? enter! eval! press! screen-lines shows? shows-line?
+    :refer [at-prompt? cancel-line! core-var editing? enter! eval! press! shows? shows-form? shows-line?
             style-of type! wait-for with-repl]]))
 
 (deftest help-lists-every-command
@@ -32,11 +32,11 @@
     (eval! r ":repl/toggle-eldoc" "Eldoc off!")
     (type! r "(map x")
     (wait-for r "the text" #(editing? % "(map x"))
-    (is (not (shows? r "clojure.core/map")))
+    (is (not (shows? r (core-var "map"))))
     (cancel-line! r)
     (eval! r ":repl/toggle-eldoc" "Eldoc on!")
     (type! r "(map ")
-    (wait-for r "eldoc" #(shows? % "clojure.core/map:"))))
+    (wait-for r "eldoc" #(shows? % (str (core-var "map") ":")))))
 
 (deftest toggling-completion
   (with-repl [r]
@@ -58,7 +58,7 @@
     (enter! r "(let [a 1]")
     (wait-for r "a second line" #(shows? % "#_=>"))
     (type! r "a)")
-    (wait-for r "no indent" #(= "  #_=> a)" (peek (screen-lines %))))))
+    (wait-for r "no indent" #(shows-form? % "(let [a 1]" "a)"))))
 
 (deftest changing-the-color-theme
   (with-repl [r]

@@ -1,9 +1,9 @@
 (ns rebel-integration.smoke-test
-  "One quick check per major feature of the Clojure REPL."
+  "One quick check per major feature."
   (:require
    [clojure.test :refer [deftest is]]
    [rebel-integration.terminal
-    :refer [at-prompt? enter! press! shows? shows-line? style-of type!
+    :refer [at-prompt? core-var editing? enter! press! shows? shows-form? shows-line? style-of type!
             wait-for with-repl]])
   (:import
    [com.pty4j PtyProcess]))
@@ -17,7 +17,7 @@
 (deftest eldoc
   (with-repl [r]
     (type! r "(map ")
-    (wait-for r "the arglist of map" #(shows? % "clojure.core/map: ([f]"))))
+    (wait-for r "the arglist of map" #(shows? % (str (core-var "map") ": ([f]")))))
 
 (deftest syntax-highlighting
   (with-repl [r]
@@ -32,14 +32,14 @@
     (enter! r "(let [a 1]")
     (wait-for r "the secondary prompt" #(shows? % "#_=>"))
     (enter! r "(str a :done))")
-    (wait-for r "an indented second line" #(shows? % "#_=>   (str a :done))"))
+    (wait-for r "an indented second line" #(shows-form? % "(let [a 1]" "  (str a :done))"))
     (wait-for r "the result" #(and (shows-line? % "\"1:done\"") (at-prompt? %)))))
 
 (deftest completion-of-a-unique-prefix
   (with-repl [r]
     (type! r "(reduce-k")
     (press! r :tab)
-    (wait-for r "reduce-kv" #(shows? % "user=> (reduce-kv"))))
+    (wait-for r "reduce-kv" #(editing? % "(reduce-kv"))))
 
 (deftest completion-menu
   (with-repl [r]
@@ -59,7 +59,7 @@
     (type! r "(* 6 111)")
     (press! r :ctrl-x :ctrl-e)
     (wait-for r "the inline result" #(shows? % "#_=> 666"))
-    (is (shows-line? r "user=> (* 6 111)") "the line is still being edited")))
+    (is (editing? r "(* 6 111)") "the line is still being edited")))
 
 (deftest history
   (with-repl [r]
@@ -69,20 +69,20 @@
     (wait-for r "the result" #(and (shows-line? % "\"1:done\"") (at-prompt? %)))
     (press! r :up)
     (wait-for r "the whole form again"
-              #(shows? % #"\"1:done\"\nuser=> \(let \[a 1\]\n  #_=>   \(str a :done\)\)"))))
+              #(and (not (at-prompt? %)) (shows? % #"(?s)\"1:done\"\n.*\(let \[a 1\]\n.*\(str a :done\)\)")))))
 
 (deftest ctrl-c-clears-the-line
   (with-repl [r]
     (dotimes [n 12]
       (let [text (str "(defn foo" n)]
         (type! r text)
-        (wait-for r (str text " to be echoed") #(shows? % (str "user=> " text)))
+        (wait-for r (str text " to be echoed") #(editing? % text))
         (press! r :ctrl-c)
         (wait-for r (str "a new prompt after Ctrl-C number " (inc n)) at-prompt?)))
     (enter! r "(+ 40 2)")
     (wait-for r "a working REPL" #(and (shows-line? % "42") (at-prompt? %)))))
 
-(deftest ctrl-c-interrupts-evaluation
+(deftest ^{:clients #{:clojure :nrepl}} ctrl-c-interrupts-evaluation
   (with-repl [r]
     (enter! r "(do (println \"started\") (Thread/sleep 60000))")
     (wait-for r "evaluation to start" #(shows-line? % "started"))
@@ -91,7 +91,7 @@
     (enter! r "(+ 40 2)")
     (wait-for r "a working REPL" #(and (shows-line? % "42") (at-prompt? %)))))
 
-(deftest background-output
+(deftest ^{:clients #{:clojure :nrepl}} background-output
   (with-repl [r]
     (enter! r "(do (future (Thread/sleep 1000) (println \"from-background\")) :launched)")
     (wait-for r "the next prompt" #(and (shows-line? % ":launched") (at-prompt? %)))

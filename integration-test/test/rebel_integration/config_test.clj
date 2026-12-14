@@ -1,4 +1,5 @@
-(ns rebel-integration.config-test
+;; the cljs main function takes no arguments
+(ns ^{:clients #{:clojure :nrepl}} rebel-integration.config-test
   "Command line flags and rebel_readline.edn."
   (:require
    [clojure.test :refer [deftest is]]

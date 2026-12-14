@@ -1,4 +1,5 @@
-(ns rebel-integration.history-test
+;; history is the same code in every client, and cljs is slow to start
+(ns ^{:clients #{:clojure :nrepl}} rebel-integration.history-test
   (:require
    [clojure.java.io :as io]
    [clojure.test :refer [deftest is]]

@@ -2,6 +2,11 @@
 All notable changes to this project will be documented in this file. This change log follows the conventions of [keepachangelog.com](http://keepachangelog.com/).
 
 ## [Unreleased]
+### Fixed
+- Fixed inline eval (Ctrl-X Ctrl-E) in the Node REPL, which always failed with a
+  Java error.
+- Ctrl-C at the prompt no longer stops the Node process, which made the next
+  evaluation hang.
 
 ## [0.1.11] - 2026-06-20
 ### Changed

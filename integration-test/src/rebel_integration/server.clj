@@ -48,5 +48,6 @@
     (terminal/delete-dir! dir)))
 
 (defmacro with-server [[server] & body]
-  `(let [~server (start!)]
-     (try ~@body (finally (stop! ~server)))))
+  `(let [started# (start!)
+         ~server started#]
+     (try ~@body (finally (stop! started#)))))
