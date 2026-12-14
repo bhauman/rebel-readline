@@ -79,14 +79,14 @@
                                     (shows? % #"kv-reduce +(clojure|cljs)\.core")))
     (is (= "0df" (:fg (style-of r "reduce-kv"))) "the matching part is highlighted")))
 
-(deftest ^{:clients #{:clojure :nrepl}} inline-eval-of-the-form-before-the-cursor
+(deftest inline-eval-of-the-form-before-the-cursor
   (with-repl [r]
     (type! r "(+ 1 (* 2 3)")
     (press! r :ctrl-x :ctrl-e)
     (wait-for r "the inner result" #(shows-line? % "#_=> 6"))
     (is (editing? r "(+ 1 (* 2 3)"))))
 
-(deftest ^{:clients #{:clojure :nrepl}} inline-eval-shows-output
+(deftest inline-eval-shows-output
   (with-repl [r]
     (type! r "(do (println \"hey\") 5)")
     (press! r :ctrl-x :ctrl-e)

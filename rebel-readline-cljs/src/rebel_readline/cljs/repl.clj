@@ -6,6 +6,7 @@
    [clojure.tools.reader.reader-types :as rtypes]
    [rebel-readline.core :as rebel]
    [rebel-readline.clojure.line-reader :as clj-line-reader]
+   [rebel-readline.cljs.node :as cljs-node]
    [rebel-readline.cljs.service.local :as cljs-service]
    [rebel-readline.jline-api :as api])
   (:import
@@ -89,14 +90,21 @@
       (when-let [prompt-fn (:prompt opts)]
         (swap! api/*state* assoc :prompt prompt-fn))
       (print-help-message (merge @api/*state* opts))
-      (binding [*out* (api/safe-terminal-writer (api/line-reader))]
-        (cljs-repl*
-         repl-env
-         (merge
-          {:print syntax-highlight-println
-           :read (create-repl-read)}
-          opts
-          {:prompt (fn [])}))))))
+      (let [interrupts-ignored? (atom false)]
+        (binding [*out* (api/safe-terminal-writer (api/line-reader))]
+          (cljs-repl*
+           repl-env
+           (merge
+            {:print syntax-highlight-println
+             :read (create-repl-read)}
+            opts
+            ;; the line reader prints the prompt, this only runs before each read
+            {:prompt (fn []
+                       (when-not @interrupts-ignored?
+                         (reset! interrupts-ignored?
+                                 (cljs-node/ignore-interrupts!
+                                  repl-env
+                                  (.getTerminal (api/line-reader))))))})))))))
 
 (defn repl [repl-env & opts]
   (repl* repl-env (apply hash-map opts)))

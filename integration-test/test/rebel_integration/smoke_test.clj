@@ -54,9 +54,7 @@
     (press! r :ctrl-x :ctrl-d)
     (wait-for r "the docstring" #(shows? % "Returns a lazy seq of the intermediate values"))))
 
-;; In ClojureScript, inline eval on Node always fails: the Node REPL only answers
-;; the thread that started it.
-(deftest ^{:clients #{:clojure :nrepl}} inline-eval
+(deftest inline-eval
   (with-repl [r]
     (type! r "(* 6 111)")
     (press! r :ctrl-x :ctrl-e)
@@ -73,9 +71,7 @@
     (wait-for r "the whole form again"
               #(and (not (at-prompt? %)) (shows? % #"(?s)\"1:done\"\n.*\(let \[a 1\]\n.*\(str a :done\)\)")))))
 
-;; In ClojureScript, Ctrl-C also reaches the Node process and stops it, so the
-;; next evaluation never finishes.
-(deftest ^{:clients #{:clojure :nrepl}} ctrl-c-clears-the-line
+(deftest ctrl-c-clears-the-line
   (with-repl [r]
     (dotimes [n 12]
       (let [text (str "(defn foo" n)]

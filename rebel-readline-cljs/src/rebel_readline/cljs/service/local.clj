@@ -7,13 +7,14 @@
    [cljs.core]
    [cljs.env]
    [cljs.repl]
+   [cljs.repl.node :as node]
    [cljs.tagged-literals :as tags]
    [clojure.string :as string]
    [clojure.tools.reader :as reader]
    [clojure.tools.reader.reader-types :as readers]
    [rebel-readline.clojure.utils :as clj-utils]
    [rebel-readline.clojure.line-reader :as clj-reader]
-   [rebel-readline.clojure.service.local :refer [call-with-timeout]]
+   [rebel-readline.cljs.node :as cljs-node]
    [rebel-readline.tools :as tools]
    [rebel-readline.utils :refer [log]])
   (:import
@@ -91,10 +92,21 @@
               *err* (java.io.BufferedWriter. err-writer)]
       (try
         (let [result (eval-thunk)]
-          (Thread/sleep 100) ;; give printed data time to propagate
           (merge (capture-streams) {:printed-result result}))
         (catch Throwable t
           (merge (capture-streams) {:exception (Throwable->map t)}))))))
+
+;; An evaluation that times out keeps its thread, since JavaScript can't be
+;; interrupted and Node still answers when it finishes.
+(defn- call-with-timeout
+  [thunk timeout-ms]
+  (let [result (promise)]
+    (doto (Thread. (bound-fn [] (deliver result (thunk)))
+                   (str (gensym "rebel-readline-eval-")))
+      (.setDaemon true)
+      (.start))
+    (deref result timeout-ms
+           {:exception (Throwable->map (Exception. "Eval timed out!"))})))
 
 (derive ::service ::clj-reader/clojure)
 
@@ -126,10 +138,17 @@
 
 (defmethod clj-reader/-eval ::service [self form]
   (when-let [repl-env (:repl-env self)]
-    (call-with-timeout
-     (fn []
-       (data-eval #(eval-cljs repl-env (ana/empty-env) form)))
-     (get self :eval-timeout 3000))))
+    (let [repl-thread (node/thread-name)]
+      (call-with-timeout
+       (fn []
+         (data-eval
+          (fn []
+            (cljs-node/call-on-new-thread
+             repl-env repl-thread
+             #(let [result (eval-cljs repl-env (ana/empty-env) form)]
+                (Thread/sleep 100) ;; give printed data time to propagate
+                result)))))
+       (get self :eval-timeout 3000)))))
 
 ;; this needs a :repl-env option
 (defn create
