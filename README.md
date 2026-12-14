@@ -46,14 +46,14 @@ JLine or one of its terminal support libraries. The warning does not mean Rebel
 Readline failed to start. To suppress it, pass this JVM option:
 
 ```shell
-clojure -J--enable-native-access=ALL-UNNAMED -Sdeps "{:deps {com.bhauman/rebel-readline {:mvn/version \"0.1.11\"}}}" -M -m rebel-readline.main
+clojure -J--enable-native-access=ALL-UNNAMED -Sdeps "{:deps {com.bhauman/rebel-readline {:mvn/version \"0.1.12\"}}}" -M -m rebel-readline.main
 ```
 
 For an alias, add the option to `:jvm-opts`:
 
 ```clojure
 :aliases
-{:rebel {:extra-deps {com.bhauman/rebel-readline {:mvn/version "0.1.11"}}
+{:rebel {:extra-deps {com.bhauman/rebel-readline {:mvn/version "0.1.12"}}
          :main-opts ["-m" "rebel-readline.main"]
          :jvm-opts ["--enable-native-access=ALL-UNNAMED"]}}
 ```
@@ -63,7 +63,7 @@ For an alias, add the option to `:jvm-opts`:
 To quickly try Rebel Readline, [install the Clojure CLI tools](https://clojure.org/guides/getting_started) and execute:
 
 ```shell
-clojure -Sdeps "{:deps {com.bhauman/rebel-readline {:mvn/version \"0.1.11\"}}}" -M -m rebel-readline.main
+clojure -Sdeps "{:deps {com.bhauman/rebel-readline {:mvn/version \"0.1.12\"}}}" -M -m rebel-readline.main
 ```
 
 To install Rebel Readline as a Clojure tool from the latest Git release tag:
@@ -109,7 +109,7 @@ Add Rebel Readline as a tool within your `~/.clojure/deps.edn`:
 ```clojure
 {
  ...
- :aliases {:rebel {:extra-deps {com.bhauman/rebel-readline {:mvn/version "0.1.11"}}
+ :aliases {:rebel {:extra-deps {com.bhauman/rebel-readline {:mvn/version "0.1.12"}}
                    :exec-fn rebel-readline.tool/repl
                    :exec-args {}
                    :main-opts ["-m" "rebel-readline.main"]}}
@@ -169,7 +169,7 @@ Options:
 Add the dependency to your `project.clj`:
 
 ```clojure
-[com.bhauman/rebel-readline "0.1.11"]
+[com.bhauman/rebel-readline "0.1.12"]
 ```
 
 Start the REPL with:

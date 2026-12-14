@@ -1,7 +1,11 @@
-# Unreleased
+# 0.1.12 Quieter startup and nREPL and ClojureScript fixes
 
 * Allow the startup help message to be suppressed with `:help-message false`, `--no-help-message`, or `-Drebel-readline.help-message=false`.
 * Pressing Enter during a Ctrl-R history search now runs the match instead of splitting it onto two lines.
+* `rebel-readline-nrepl` fixes inline eval errors and `:repl/toggle-background-print`. See its CHANGELOG.
+* `rebel-readline-cljs` fixes inline eval and Ctrl-C at the prompt in the Node REPL. See its CHANGELOG.
+* Updated JLine to 3.30.15, cljfmt to 0.16.6 and compliment to 0.8.2.
+* `rebel-readline-cljs` and `rebel-readline-nrepl` now depend on `rebel-readline` 0.1.12.
 
 # 0.1.11 nREPL port files and Clojure tool install docs
 

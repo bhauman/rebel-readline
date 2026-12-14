@@ -1,7 +1,12 @@
 # Change Log
 All notable changes to this project will be documented in this file. This change log follows the conventions of [keepachangelog.com](http://keepachangelog.com/).
 
-## [Unreleased]
+## [0.1.12] - 2026-12-14
+### Changed
+- The startup help message can be suppressed with `:help-message false` or
+  `-Drebel-readline.help-message=false`.
+- Depends on `com.bhauman/rebel-readline` 0.1.12.
+
 ### Fixed
 - Fixed inline eval (Ctrl-X Ctrl-E) in the Node REPL, which always failed with a
   Java error.

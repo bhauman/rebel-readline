@@ -1,11 +1,13 @@
 # Change Log
 
-## [Unreleased]
+## [0.1.12] - 2026-12-14
 
 ### Changed
 
 - Allow the startup help message to be suppressed with `:help-message false`,
   `--no-help-message`, or `-Drebel-readline.help-message=false`.
+- Updated nREPL to 1.8.0 and tools.cli to 1.4.256.
+- Depends on `com.bhauman/rebel-readline` 0.1.12.
 
 ### Fixed
 
