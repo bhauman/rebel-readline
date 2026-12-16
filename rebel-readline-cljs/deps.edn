@@ -2,6 +2,7 @@
         org.clojure/clojurescript {:mvn/version "1.12.145"}
         cljs-tooling/cljs-tooling {:mvn/version "0.3.1"}}
  :aliases {:dev {:extra-paths ["dev"]
+                 :jvm-opts ["--enable-native-access=ALL-UNNAMED"]
                  :override-deps {com.bhauman/rebel-readline {:local/root "../rebel-readline"}}}
            :neil {:project {:name com.bhauman/rebel-readline-cljs
                             :version "0.2.0"}}

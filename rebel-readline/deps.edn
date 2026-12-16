@@ -10,9 +10,13 @@
         compliment/compliment {:mvn/version "0.8.2"}}
  :tools/usage {:ns-default rebel-readline.tool}
  :aliases {:repl-tool {:exec-fn rebel-readline.tool/repl}
-           :rebel {:main-opts  ["-m" "rebel-readline.main"]}
+           ;; --enable-native-access quiets JLine's warning on Java 22 and newer.
+           ;; Java 17 accepts it, but Java 11 does not start with it.
+           :rebel {:main-opts  ["-m" "rebel-readline.main"]
+                   :jvm-opts ["--enable-native-access=ALL-UNNAMED"]}
            :dev {:extra-paths ["dev"]
-                 :main-opts ["-m" "rebel-dev.main"]}
+                 :main-opts ["-m" "rebel-dev.main"]
+                 :jvm-opts ["--enable-native-access=ALL-UNNAMED"]}
            ;; build
            :neil {:project {:name com.bhauman/rebel-readline
                             :version "0.2.0"}}

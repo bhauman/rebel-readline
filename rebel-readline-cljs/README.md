@@ -14,7 +14,15 @@ Java 21 or newer. This project includes a `.java-version` file for
 
 On Java 22 and newer, JLine can emit native access warnings while starting the
 terminal. The REPL can still start normally. To suppress the warning, pass
-`-J--enable-native-access=ALL-UNNAMED` to the Clojure CLI.
+`-J--enable-native-access=ALL-UNNAMED` to the Clojure CLI, or add the option to
+`:jvm-opts` in your `deps.edn` alias:
+
+```clojure
+:aliases
+{:cljs-rebel {:extra-deps {com.bhauman/rebel-readline-cljs {:mvn/version "0.2.0"}}
+              :main-opts ["-m" "rebel-readline.cljs.main"]
+              :jvm-opts ["--enable-native-access=ALL-UNNAMED"]}}
+```
 
 #### Clojure tools
 
