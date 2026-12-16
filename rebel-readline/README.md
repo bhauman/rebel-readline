@@ -28,6 +28,11 @@ Launching the terminal readline process from another Java process will not work.
 
 It's best to not launch this readline behind other readline tools like `rlwrap`.
 
+## Requirements
+
+Rebel Readline needs Java 11 or newer. Version 0.1.12 is the last release that
+runs on Java 8.
+
 ## Java 22+ Native Access Warning
 
 On Java 22 and later, you may see warnings like:
@@ -54,13 +59,13 @@ clojure -J--enable-native-access=ALL-UNNAMED -M:rebel
 Or with a one-off `-Sdeps` invocation:
 
 ```shell
-clojure -J--enable-native-access=ALL-UNNAMED -Sdeps "{:deps {com.bhauman/rebel-readline {:mvn/version \"0.1.12\"}}}" -M -m rebel-readline.main
+clojure -J--enable-native-access=ALL-UNNAMED -Sdeps "{:deps {com.bhauman/rebel-readline {:mvn/version \"0.2.0\"}}}" -M -m rebel-readline.main
 ```
 
 Or in your `deps.edn` alias:
 
 ```clojure
-:rebel {:extra-deps {com.bhauman/rebel-readline {:mvn/version "0.1.12"}}
+:rebel {:extra-deps {com.bhauman/rebel-readline {:mvn/version "0.2.0"}}
         :main-opts  ["-m" "rebel-readline.main"]
         :jvm-opts   ["--enable-native-access=ALL-UNNAMED"]}
 ```
@@ -74,7 +79,7 @@ If you want to try this really quickly
 and then invoke this:
 
 ```shell
-clojure -Sdeps "{:deps {com.bhauman/rebel-readline {:mvn/version \"0.1.12\"}}}" -M -m rebel-readline.main
+clojure -Sdeps "{:deps {com.bhauman/rebel-readline {:mvn/version \"0.2.0\"}}}" -M -m rebel-readline.main
 ```
 
 That should start a Clojure REPL that takes its input from the Rebel readline editor.
@@ -95,7 +100,7 @@ Alternatively you can specify an alias in your `$HOME/.clojure/deps.edn`
 ```clojure
 {
  ...
- :aliases {:rebel {:extra-deps {com.bhauman/rebel-readline {:mvn/version "0.1.12"}}
+ :aliases {:rebel {:extra-deps {com.bhauman/rebel-readline {:mvn/version "0.2.0"}}
                    :main-opts  ["-m" "rebel-readline.main"]}}
 }
 ```
@@ -108,7 +113,7 @@ $ clojure -M:rebel
 
 #### Leiningen
 
-Add `[com.bhauman/rebel-readline "0.1.12"]` to the dependencies in your
+Add `[com.bhauman/rebel-readline "0.2.0"]` to the dependencies in your
 `project.clj` then start a REPL like this:
 
 ```shell
@@ -120,7 +125,7 @@ Alternatively, you can add rebel-readline globally to `$HOME/.lein/profiles.clj`
 ```clojure
 {
  ...
- :user {:dependencies [[com.bhauman/rebel-readline "0.1.12"]]}
+ :user {:dependencies [[com.bhauman/rebel-readline "0.2.0"]]}
 }
 ```
 

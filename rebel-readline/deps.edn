@@ -1,10 +1,11 @@
 {:deps {org.clojure/clojure {:mvn/version "1.10.0"}
         ;; JLine 3.30.16 and 3.30.17 can end the REPL on Ctrl-C at the prompt.
         ;; Run ../integration-test before changing this version.
-        org.jline/jline-reader {:mvn/version "3.30.15"}
-        org.jline/jline-terminal {:mvn/version "3.30.15"}
-        org.jline/jline-terminal-jni {:mvn/version "3.30.15"}
-        org.jline/jline-terminal-ffm {:mvn/version "3.30.15"}
+        ;; JLine 4 needs Java 11 or newer.
+        org.jline/jline-reader {:mvn/version "4.7.1"}
+        org.jline/jline-terminal {:mvn/version "4.7.1"}
+        org.jline/jline-terminal-jni {:mvn/version "4.7.1"}
+        org.jline/jline-terminal-ffm {:mvn/version "4.7.1"}
         dev.weavejester/cljfmt {:mvn/version "0.16.6"}
         compliment/compliment {:mvn/version "0.8.2"}}
  :tools/usage {:ns-default rebel-readline.tool}
@@ -14,7 +15,7 @@
                  :main-opts ["-m" "rebel-dev.main"]}
            ;; build
            :neil {:project {:name com.bhauman/rebel-readline
-                            :version "0.1.12"}}
+                            :version "0.2.0"}}
            :build {:deps {io.github.clojure/tools.build {:git/tag "v0.10.6"
                                                          :git/sha "52cf7d6"}
                           slipset/deps-deploy {:mvn/version "0.2.2"}}

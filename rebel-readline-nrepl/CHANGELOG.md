@@ -1,5 +1,12 @@
 # Change Log
 
+## [0.2.0] - Unreleased
+
+### Changed
+
+- Depends on `com.bhauman/rebel-readline` 0.2.0, which uses JLine 4.
+- Now needs Java 11 or newer. 0.1.12 is the last release that runs on Java 8.
+
 ## [0.1.12] - 2026-12-14
 
 ### Changed

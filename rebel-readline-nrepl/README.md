@@ -9,6 +9,7 @@
 Before you begin, make sure you have the following installed:
 
 - [Clojure CLI tools](https://clojure.org/guides/install_clojure)
+- Java 11 or newer. Version 0.1.12 is the last release that runs on Java 8.
 
 ## Java 22+ Native Access Warning
 
@@ -32,7 +33,7 @@ For aliases, add the same option to `:jvm-opts`.
     {
       :aliases {
         :nrebel {
-          :extra-deps {com.bhauman/rebel-readline-nrepl {:mvn/version "0.1.12"}}
+          :extra-deps {com.bhauman/rebel-readline-nrepl {:mvn/version "0.2.0"}}
           :exec-fn rebel-readline.nrepl/connect
           :exec-args {:background-print false} ;; Optional configuration parameters
           :main-opts ["-m" "rebel-readline.nrepl.main"]
@@ -149,7 +150,7 @@ To include `rebel-readline-nrepl` in your project directly, add it to your `deps
 ```clojure
 {:aliases
  {:nrebelly
-  {:extra-deps {com.bhauman/rebel-readline-nrepl {:mvn/version "0.1.12"}}
+  {:extra-deps {com.bhauman/rebel-readline-nrepl {:mvn/version "0.2.0"}}
    :exec-fn rebel-readline.nrepl/connect
    :exec-args {:host "localhost"
                :port-file "subproject/.nrepl-port"}}}}

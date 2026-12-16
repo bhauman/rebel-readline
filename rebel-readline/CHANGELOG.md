@@ -1,3 +1,9 @@
+# 0.2.0 JLine 4 (unreleased)
+
+* Updated JLine to 4.7.1.
+* Rebel Readline now needs Java 11 or newer. 0.1.12 is the last release that runs on Java 8.
+* `rebel-readline-cljs` and `rebel-readline-nrepl` now depend on `rebel-readline` 0.2.0.
+
 # 0.1.12 Quieter startup and nREPL and ClojureScript fixes
 
 * Allow the startup help message to be suppressed with `:help-message false`, `--no-help-message`, or `-Drebel-readline.help-message=false`.

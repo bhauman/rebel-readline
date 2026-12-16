@@ -1,6 +1,10 @@
 # Change Log
 All notable changes to this project will be documented in this file. This change log follows the conventions of [keepachangelog.com](http://keepachangelog.com/).
 
+## [0.2.0] - Unreleased
+### Changed
+- Depends on `com.bhauman/rebel-readline` 0.2.0, which uses JLine 4.
+
 ## [0.1.12] - 2026-12-14
 ### Changed
 - The startup help message can be suppressed with `:help-message false` or
