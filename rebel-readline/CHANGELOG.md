@@ -1,4 +1,4 @@
-# 0.2.0 JLine 4 (unreleased)
+# 0.2.0 JLine 4
 
 * Updated JLine to 4.7.1.
 * Rebel Readline now needs Java 11 or newer. 0.1.12 is the last release that runs on Java 8.
